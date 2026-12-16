@@ -96,7 +96,9 @@ describe("ReadService", () => {
   it("returns a workout with sets in display units (kg→lb), skipping rest timers", () => {
     const w = svc().getWorkout("w1")!;
     expect(w.exercises[0].name).toBe("DB Bench");
-    expect(w.exercises[0].sets).toEqual([{ reps: 12, weight: 30, unit: "lb", rpe: null }]);
+    expect(w.exercises[0].sets).toEqual([
+      { reps: 12, weight: 30, unit: "lb", rpe: null, durationSeconds: null },
+    ]);
   });
 
   it("includes startDate/endDate on a returned workout", () => {
@@ -116,7 +118,7 @@ describe("ReadService", () => {
       {
         workoutId: "w1",
         date: "2026-07-22T02:00:00Z",
-        sets: [{ reps: 12, weight: 30, unit: "lb" }],
+        sets: [{ reps: 12, weight: 30, unit: "lb", durationSeconds: null }],
       },
     ]);
   });

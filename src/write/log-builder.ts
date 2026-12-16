@@ -6,14 +6,19 @@ const WEIGHT_CELL_TYPES = new Set([
   "DUMBBELL_WEIGHT",
   "BARBELL_WEIGHT",
   "WEIGHTED_BODYWEIGHT",
+  "ASSISTED_BODYWEIGHT",
+  "OTHER_WEIGHT",
   "WEIGHT",
 ]);
 
 export interface SetInput {
-  reps: number;
+  /** Omit for duration-only exercises (e.g. towel hang, plank). */
+  reps?: number;
   /** Omit for exercises with no weight cell type (e.g. bodyweight movements). */
   weight?: number;
   rpe?: number;
+  /** Duration in seconds for DURATION exercises; omit to leave the cell empty (template target). */
+  durationSeconds?: number;
 }
 export interface ExerciseInput {
   exerciseId: string;
@@ -66,7 +71,19 @@ export function buildLog(
     const cellSets: Entity[] = [];
     for (const set of ex.sets) {
       const cells = configs.map((cfg) => {
-        if (cfg.cellType === "REPS") return cell("REPS", String(set.reps));
+        if (cfg.cellType === "REPS") {
+          if (set.reps === undefined) {
+            throw new Error(
+              `Exercise ${ex.exerciseId} requires a reps value for cellType "REPS", but none was given.`,
+            );
+          }
+          return cell("REPS", String(set.reps));
+        }
+        if (cfg.cellType === "DURATION")
+          return cell(
+            "DURATION",
+            set.durationSeconds === undefined ? null : String(set.durationSeconds),
+          );
         if (cfg.cellType === "RPE")
           return cell("RPE", set.rpe === undefined ? null : String(set.rpe));
         if (WEIGHT_CELL_TYPES.has(cfg.cellType)) {

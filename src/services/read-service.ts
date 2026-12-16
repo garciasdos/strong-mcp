@@ -11,6 +11,8 @@ const WEIGHT_CELL_TYPES = new Set([
   "DUMBBELL_WEIGHT",
   "BARBELL_WEIGHT",
   "WEIGHTED_BODYWEIGHT",
+  "ASSISTED_BODYWEIGHT",
+  "OTHER_WEIGHT",
   "WEIGHT",
 ]);
 
@@ -68,9 +70,13 @@ export class ReadService {
   }
 
   /** Extracts working sets (weight/reps/rpe) for one exercise group, skipping REST_TIMER-only cellSets. */
-  private setsOf(
-    group: any,
-  ): { reps: number | null; weight: number | null; unit: string; rpe: number | null }[] {
+  private setsOf(group: any): {
+    reps: number | null;
+    weight: number | null;
+    unit: string;
+    rpe: number | null;
+    durationSeconds: number | null;
+  }[] {
     const cellSets = Array.isArray(group?.cellSets) ? group.cellSets : [];
     const out: any[] = [];
     for (const cs of cellSets) {
@@ -81,15 +87,17 @@ export class ReadService {
       let reps: number | null = null;
       let weight: number | null = null;
       let rpe: number | null = null;
+      let durationSeconds: number | null = null;
       for (const c of cells) {
         if (c.cellType === "REPS") reps = num(c.value);
         else if (c.cellType === "RPE") rpe = num(c.value);
+        else if (c.cellType === "DURATION") durationSeconds = num(c.value);
         else if (WEIGHT_CELL_TYPES.has(c.cellType)) {
           const kg = num(c.value);
           weight = kg === null ? null : this.displayWeightKg(kg);
         }
       }
-      out.push({ reps, weight, unit: this.weightUnitLabel, rpe });
+      out.push({ reps, weight, unit: this.weightUnitLabel, rpe, durationSeconds });
     }
     return out;
   }
@@ -152,7 +160,12 @@ export class ReadService {
     const out: {
       workoutId: string;
       date?: string;
-      sets: { reps: number | null; weight: number | null; unit: string }[];
+      sets: {
+        reps: number | null;
+        weight: number | null;
+        unit: string;
+        durationSeconds: number | null;
+      }[];
     }[] = [];
     for (const w of this.visible(this.snap.entities.log)) {
       for (const g of this.groups(w)) {
@@ -160,7 +173,12 @@ export class ReadService {
         out.push({
           workoutId: w.id,
           date: w.startDate as string | undefined,
-          sets: this.setsOf(g).map(({ reps, weight, unit }) => ({ reps, weight, unit })),
+          sets: this.setsOf(g).map(({ reps, weight, unit, durationSeconds }) => ({
+            reps,
+            weight,
+            unit,
+            durationSeconds,
+          })),
         });
       }
     }

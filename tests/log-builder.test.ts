@@ -207,6 +207,59 @@ describe("buildLog (TEMPLATE)", () => {
   });
 });
 
+describe("buildLog (DURATION exercises)", () => {
+  function durationSnap(): Snapshot {
+    const s = snap();
+    s.entities.measurement["ex-towel-hang"] = {
+      id: "ex-towel-hang",
+      isHidden: false,
+      measurementType: "EXERCISE",
+      name: { custom: "Towel Hang" },
+      cellTypeConfigs: [{ cellType: "DURATION", mandatory: true, index: 0 }],
+    } as any;
+    return s;
+  }
+
+  it("writes durationSeconds into the DURATION cell without reps", () => {
+    const t = buildLog(
+      "TEMPLATE",
+      {
+        name: "Grip",
+        exercises: [
+          { exerciseId: "ex-towel-hang", sets: [{ durationSeconds: 30 }, { durationSeconds: 45 }] },
+        ],
+      },
+      durationSnap(),
+      deps,
+    ) as any;
+    const sets = t._embedded.cellSetGroup[0].cellSets.filter(
+      (cs: any) => cs.cells[0].cellType === "DURATION",
+    );
+    expect(sets.map((cs: any) => cs.cells[0].value)).toEqual(["30", "45"]);
+  });
+
+  it("leaves the DURATION cell empty when durationSeconds is omitted (template target)", () => {
+    const t = buildLog(
+      "TEMPLATE",
+      { name: "Grip", exercises: [{ exerciseId: "ex-towel-hang", sets: [{}] }] },
+      durationSnap(),
+      deps,
+    ) as any;
+    expect(t._embedded.cellSetGroup[0].cellSets[0].cells[0].value).toBeNull();
+  });
+
+  it("throws a clear error when reps are required but not given", () => {
+    expect(() =>
+      buildLog(
+        "WORKOUT",
+        { name: "x", exercises: [{ exerciseId: "ex-barbell", sets: [{ weight: 100 }] }] },
+        snap(),
+        deps,
+      ),
+    ).toThrow(/requires a reps/i);
+  });
+});
+
 describe("restSeconds", () => {
   it("prefers exercise-specific, then user default, then 85", () => {
     expect(restSeconds(snap(), "ex-barbell")).toBe("120");

@@ -183,7 +183,14 @@ export class WriteService {
    */
   async updateWorkoutSets(
     id: string,
-    edits: { groupIndex: number; setIndex: number; reps?: number; weight?: number; rpe?: number }[],
+    edits: {
+      groupIndex: number;
+      setIndex: number;
+      reps?: number;
+      weight?: number;
+      rpe?: number;
+      durationSeconds?: number;
+    }[],
   ): Promise<{ id: string; serverConfirmed?: boolean }> {
     // Resolve the unit ONCE so the edit we write and the verification we run
     // agree even if the preference changed during the mid-write refresh.

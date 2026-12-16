@@ -7,10 +7,13 @@ const text = (data: unknown) => ({
 });
 
 const setSchema = {
-  reps: z.number().int().positive(),
+  /** Omit for duration-only exercises (e.g. towel hang, plank). */
+  reps: z.number().int().positive().optional(),
   /** Omit for exercises with no weight cell type (e.g. bodyweight movements). */
   weight: z.number().nonnegative().optional(),
   rpe: z.number().optional(),
+  /** Duration in seconds for DURATION exercises; omit to leave empty (template target). */
+  durationSeconds: z.number().int().nonnegative().optional(),
 };
 const exerciseSchema = { exerciseId: z.string(), sets: z.array(z.object(setSchema)).min(1) };
 const cellConfigSchema = {
@@ -24,7 +27,7 @@ export function registerWriteTools(server: McpServer, service: WriteService): vo
     "strong_log_workout",
     {
       description:
-        "Log a completed workout. Exercises referenced by definition id (use strong_list_exercises). Weights in your display unit; omit weight on a set for bodyweight-only exercises. startDate/endDate (ISO) default to now if omitted — pass them for an accurate duration.",
+        "Log a completed workout. Exercises referenced by definition id (use strong_list_exercises). Weights in your display unit; omit weight on a set for bodyweight-only exercises. Duration exercises (towel hang, plank) take durationSeconds instead of reps. startDate/endDate (ISO) default to now if omitted — pass them for an accurate duration.",
       inputSchema: {
         name: z.string(),
         templateId: z.string().optional(),
@@ -45,7 +48,8 @@ export function registerWriteTools(server: McpServer, service: WriteService): vo
   server.registerTool(
     "strong_create_template",
     {
-      description: "Create a workout template. Optional folderId (defaults to My Templates).",
+      description:
+        "Create a workout template. Optional folderId (defaults to My Templates). Duration exercises (towel hang, plank) take durationSeconds instead of reps; omit it to leave the target empty.",
       inputSchema: {
         name: z.string(),
         folderId: z.string().optional(),
@@ -116,7 +120,7 @@ export function registerWriteTools(server: McpServer, service: WriteService): vo
     "strong_update_workout",
     {
       description:
-        "Edit sets in a logged workout by id. Each edit targets a working set by position: {groupIndex, setIndex, reps?, weight?, rpe?}. Weights in your display unit; untouched cells are preserved verbatim. INFERRED shape — result includes serverConfirmed: true means Strong accepted the edit; false means the local view is optimistic and unverified (run strong_sync to reconcile); undefined means the confirmation re-sync failed.",
+        "Edit sets in a logged workout by id. Each edit targets a working set by position: {groupIndex, setIndex, reps?, weight?, rpe?, durationSeconds?}. Weights in your display unit; untouched cells are preserved verbatim. INFERRED shape — result includes serverConfirmed: true means Strong accepted the edit; false means the local view is optimistic and unverified (run strong_sync to reconcile); undefined means the confirmation re-sync failed.",
       inputSchema: {
         id: z.string(),
         edits: z
@@ -127,6 +131,7 @@ export function registerWriteTools(server: McpServer, service: WriteService): vo
               reps: z.number().int().positive().optional(),
               weight: z.number().nonnegative().optional(),
               rpe: z.number().optional(),
+              durationSeconds: z.number().int().nonnegative().optional(),
             }),
           )
           .min(1),

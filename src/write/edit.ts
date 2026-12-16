@@ -6,6 +6,8 @@ const WEIGHT_CELL_TYPES = new Set([
   "DUMBBELL_WEIGHT",
   "BARBELL_WEIGHT",
   "WEIGHTED_BODYWEIGHT",
+  "ASSISTED_BODYWEIGHT",
+  "OTHER_WEIGHT",
   "WEIGHT",
 ]);
 
@@ -22,6 +24,7 @@ interface SetEdit {
   reps?: number;
   weight?: number;
   rpe?: number;
+  durationSeconds?: number;
 }
 
 function isRestOnly(cellSet: any): boolean {
@@ -45,13 +48,17 @@ function intendedKg(weight: number, weightUnit: WeightUnit): number {
 }
 
 /** Which cellType a given edit field writes to (used to detect "no such cell"). */
-function fieldMatches(cellType: string, field: "reps" | "rpe" | "weight"): boolean {
+function fieldMatches(
+  cellType: string,
+  field: "reps" | "rpe" | "weight" | "durationSeconds",
+): boolean {
   if (field === "reps") return cellType === "REPS";
   if (field === "rpe") return cellType === "RPE";
+  if (field === "durationSeconds") return cellType === "DURATION";
   return WEIGHT_CELL_TYPES.has(cellType);
 }
 
-type EditField = "reps" | "rpe" | "weight";
+type EditField = "reps" | "rpe" | "weight" | "durationSeconds";
 
 /** The fields an edit intends to write, in a stable order. */
 function fieldsOf(edit: SetEdit): EditField[] {
@@ -59,6 +66,7 @@ function fieldsOf(edit: SetEdit): EditField[] {
   if (edit.reps !== undefined) fields.push("reps");
   if (edit.rpe !== undefined) fields.push("rpe");
   if (edit.weight !== undefined) fields.push("weight");
+  if (edit.durationSeconds !== undefined) fields.push("durationSeconds");
   return fields;
 }
 
@@ -76,7 +84,7 @@ export function editSetCells(
     const fields = fieldsOf(edit);
     if (fields.length === 0) {
       throw new Error(
-        `edit at group ${edit.groupIndex}, set ${edit.setIndex} specifies no reps/weight/rpe`,
+        `edit at group ${edit.groupIndex}, set ${edit.setIndex} specifies no reps/weight/rpe/durationSeconds`,
       );
     }
     // Each specified field must match a cell type in the set — otherwise the PUT
@@ -91,6 +99,8 @@ export function editSetCells(
     for (const cell of cells) {
       if (edit.reps !== undefined && cell.cellType === "REPS") cell.value = String(edit.reps);
       else if (edit.rpe !== undefined && cell.cellType === "RPE") cell.value = String(edit.rpe);
+      else if (edit.durationSeconds !== undefined && cell.cellType === "DURATION")
+        cell.value = String(edit.durationSeconds);
       else if (edit.weight !== undefined && WEIGHT_CELL_TYPES.has(cell.cellType)) {
         cell.value = String(intendedKg(edit.weight, deps.weightUnit));
       }
@@ -141,7 +151,8 @@ export function verifySetCells(
         const want = intendedKg(edit.weight as number, deps.weightUnit);
         if (Math.abs(Number(cell.value) - want) >= 1e-6) return false;
       } else {
-        const want = field === "reps" ? edit.reps : edit.rpe;
+        const want =
+          field === "reps" ? edit.reps : field === "rpe" ? edit.rpe : edit.durationSeconds;
         if (String(cell.value) !== String(want)) return false;
       }
     }
